@@ -79,9 +79,11 @@ input::placeholder{color:#7f9d99}
 const SERVER = "https://ntfy.sh", $ = id => document.getElementById(id);
 const QUICK = [["Servers", "are my servers up?"], ["Sales today", "how much have I made today?"], ["Play or pause", "pause the music"], ["Quieter", "turn it down"],
                ["Louder", "turn it up"], ["Lock", "lock my PC"], ["Sleep", "put my PC to sleep"]];
-const keep = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
-              set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }};
-let link = null, setups = [], chosen = keep.get("chosen", ""), here = false, pingAt = 0, waking = 0, stream = null, since = 0, energy = 0, asked = null;
+let link = null;
+const own = k => k !== "link" && link ? `${k}-${link.ask.slice(-8)}` : k;  // two PCs can be linked, each from its own icon
+const keep = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(own(k))) ?? d } catch { return d } },
+              set: (k, v) => { try { localStorage.setItem(own(k), JSON.stringify(v)) } catch {} }};
+let setups = [], chosen = "", here = false, pingAt = 0, waking = 0, stream = null, since = 0, energy = 0, asked = null;
 const shown = new Set();
 
 // The private addresses come after the # in the link, a part browsers never send to any website.
@@ -198,7 +200,7 @@ $("save").onclick = () => {
   keep.set("wake", $("wake").value.trim() || "Wake PC"); $("code").value = ""; $("link").hidden = true; begin();
 };
 
-function begin() { drawSetups(); drawQuick(); listen(); ping() }
+function begin() { chosen = keep.get("chosen", ""); drawSetups(); drawQuick(); listen(); ping() }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && link) { listen(); ping() } });
 
 // The ring: loose strands that drift when idle and swell when something happens.
@@ -226,7 +228,7 @@ function draw(ms) {
 requestAnimationFrame(draw);
 
 link = readLink(location.hash) || keep.get("link", null);
-if (link) { keep.set("link", link); setups = keep.get("setups", null) || link.setups || []; begin() } else { drawSetups(); drawQuick(); state("", "Not linked yet"); open_() }
+if (link) { keep.set("link", link); setups = keep.get("setups", null) || []; if (!setups.length) setups = link.setups || []; begin() } else { drawSetups(); drawQuick(); state("", "Not linked yet"); open_() }
 </script>
 </body>
 </html>
